@@ -26,10 +26,11 @@ module.exports = (api) => {
 const DEFAULT_ROOMS = [
   {
     id: 'nappali', name: 'Nappali szoba', acName: 'Nappali', buttons: true, initialBias: 2,
-    schedule: [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { start: '23:00', target: 21, night: true }],
+    // 2026-11-30: a bevált szinthez igazítva (édesanya szobája 19,5–20 °C-on nem fázik)
+    schedule: [{ start: '06:30', target: 20.5 }, { start: '17:00', target: 21 }, { start: '23:00', target: 19.5, night: true }],
   },
   {
-    id: 'halo', name: 'Háló szoba', acName: 'Hálószoba', buttons: false, initialBias: -1.5,
+    id: 'halo', name: 'Háló szoba', acName: 'Hálószoba', buttons: false, initialBias: 0,
     schedule: [{ start: '06:30', target: 22 }, { start: '17:00', target: 22 }, { start: '23:00', target: 21, night: true }],
   },
 ];
@@ -95,7 +96,10 @@ class KlimaVezerloPlatform {
         modeWarned: false,
       };
     }
-    return this.state.rooms[room.id];
+    const st = this.state.rooms[room.id];
+    const init = typeof room.initialBias === 'number' ? room.initialBias : 0;
+    if (st.biasInit !== init) { st.bias = init; st.biasInit = init; st.lastBiasAt = 0; }
+    return st;
   }
 
   // ---------- indulás ----------

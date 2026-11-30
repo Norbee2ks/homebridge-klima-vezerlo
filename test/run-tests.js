@@ -33,13 +33,13 @@ const SCH = [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { s
     const b = logic.baseTarget(SCH, new Date(2026, 10, 22, 2, 0), -3, D);
     assert.strictEqual(b.target, 21);
   });
-  await t('hideg nappali: magas beállítás, plafon cél+3', () => {
+  await t('hideg nappali: magas beállítás, plafon cél+4', () => {
     const d = logic.decide({ roomTarget: 23, roomTemp: 21.5, bias: 2, night: false, opts: D });
-    assert.strictEqual(d.setpoint, 26); assert.strictEqual(d.fan, 60);
+    assert.strictEqual(d.setpoint, 26.5); assert.strictEqual(d.fan, 80);
   });
   await t('meleg háló: alacsony beállítás', () => {
     const d = logic.decide({ roomTarget: 22, roomTemp: 23.6, bias: -1.5, night: false, opts: D });
-    assert.strictEqual(d.setpoint, 19); assert.strictEqual(d.fan, 40); // 22 − 1,5 − 1,6 = 18,9 → 19
+    assert.strictEqual(d.setpoint, 19); assert.strictEqual(d.fan, 70); // 22 − 1,5 − 1,6 = 18,9 → 19
   });
   await t('éjjel ventilátor max 40', () => {
     const d = logic.decide({ roomTarget: 21, roomTemp: 19, bias: 0, night: true, opts: D });
@@ -52,7 +52,7 @@ const SCH = [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { s
   await t('tanult eltolás lépés és korlát', () => {
     assert.strictEqual(logic.updateBias(1, 0.5, D), 1.1);
     assert.strictEqual(logic.updateBias(1, 0.2, D), 1);
-    assert.strictEqual(logic.updateBias(3, 2, D), 3);
+    assert.strictEqual(logic.updateBias(3.5, 2, D), 3.5);
     assert.strictEqual(logic.updateBias(-2, -1, D), -2);
   });
 
