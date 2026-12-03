@@ -25,17 +25,17 @@ const SCH = [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { s
     assert.strictEqual(p.period.target, 21);
     assert.ok(p.key.startsWith('2026-11-21@23:00'));
   });
-  await t('fagyvédelem −6 °C-nál éjjel', () => {
+  await t('fagy-mód −6 °C-nál éjjel: nincs éjszakai csökkentés', () => {
     const b = logic.baseTarget(SCH, new Date(2026, 10, 22, 2, 0), -6, D);
-    assert.strictEqual(b.target, 23.5); assert.ok(b.frost);
+    assert.strictEqual(b.target, 24); assert.ok(b.frost);
   });
-  await t('nincs fagyvédelem −3 °C-nál', () => {
-    const b = logic.baseTarget(SCH, new Date(2026, 10, 22, 2, 0), -3, D);
+  await t('nincs fagy-mód −1 °C-nál', () => {
+    const b = logic.baseTarget(SCH, new Date(2026, 10, 22, 2, 0), -1, D);
     assert.strictEqual(b.target, 21);
   });
   await t('hideg nappali: magas beállítás, plafon cél+4', () => {
     const d = logic.decide({ roomTarget: 23, roomTemp: 21.5, bias: 2, night: false, opts: D });
-    assert.strictEqual(d.setpoint, 26.5); assert.strictEqual(d.fan, 80);
+    assert.strictEqual(d.setpoint, 26.5); assert.strictEqual(d.fan, 80); // cél+6 alatt
   });
   await t('meleg háló: alacsony beállítás', () => {
     const d = logic.decide({ roomTarget: 22, roomTemp: 23.6, bias: -1.5, night: false, opts: D });

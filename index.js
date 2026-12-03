@@ -419,7 +419,7 @@ class KlimaVezerloPlatform {
       force = true;
       this.row(room, first ? 'indulas' : 'menetrend', { megjegyzes: `${rt0.period.start} cél ${rt0.target}${rt0.frost ? ' (fagyvédelem)' : ''}` });
       if (this.mode === 'eles' && ac && ac.refs.sleep && a) {
-        const wantSleep = !!rt0.period.night;
+        const wantSleep = !!rt0.period.night && !rt0.frost;
         if (a.sleep !== wantSleep) {
           try { await hap.writeAc(ac, { sleep: wantSleep }); this.row(room, 'parancs', { megjegyzes: `Sleep ${wantSleep ? 'be' : 'ki'}` }); } catch (e) { this.log.warn(e.message); }
         }
@@ -456,7 +456,8 @@ class KlimaVezerloPlatform {
     const manual = st.manualKey === rt.key;
 
     // 5) döntés
-    const night = !!rt.period.night;
+    // fagy-módban az éjszakát nappalként kezeljük (ventilátor-korlát és Sleep nélkül)
+    const night = !!rt.period.night && !rt.frost;
     const d = logic.decide({ roomTarget: rt.roomTarget, roomTemp: fresh ? st.temp : null, bias: st.bias, night, opts: this.opts });
 
     // 6) tanult eltolás (csak éles módban, ha a klíma tényleg a mi beállításunkon fut)
