@@ -458,7 +458,7 @@ class KlimaVezerloPlatform {
     // 5) döntés
     // fagy-módban az éjszakát nappalként kezeljük (ventilátor-korlát és Sleep nélkül)
     const night = !!rt.period.night && !rt.frost;
-    const d = logic.decide({ roomTarget: rt.roomTarget, roomTemp: fresh ? st.temp : null, bias: st.bias, night, opts: this.opts });
+    const d = logic.decide({ roomTarget: rt.roomTarget, roomTemp: fresh ? st.temp : null, bias: st.bias, night, prevFan: a ? a.fan : null, opts: this.opts });
 
     // 6) tanult eltolás (csak éles módban, ha a klíma tényleg a mi beállításunkon fut)
     if (this.mode === 'eles' && fresh && a && a.active === 1 && !manual && now - st.lastBiasAt >= this.opts.biasIntervalMin * 60000) {
@@ -475,7 +475,7 @@ class KlimaVezerloPlatform {
         if (!st.modeWarned) { st.modeWarned = true; this.row(room, 'nem_futes', { megjegyzes: `mode=${a.mode}` }); }
       } else {
         st.modeWarned = false;
-        const needSp = typeof a.heat !== 'number' || Math.abs(d.setpoint - a.heat) >= 0.5;
+        const needSp = typeof a.heat !== 'number' || Math.abs(d.setpoint - a.heat) >= (force ? 0.5 : this.opts.setpointDeadband);
         const needFan = typeof a.fan === 'number' && Math.abs(d.fan - a.fan) >= 10;
         const allowed = force || now - st.lastCmdAt >= this.opts.minCommandIntervalMin * 60000;
         if ((needSp || needFan) && allowed) {
