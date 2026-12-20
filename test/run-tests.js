@@ -158,11 +158,12 @@ const SCH = [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { s
     assert.strictEqual(writes.length, n);
     assert.strictEqual(chars['2.12'], 20);
   });
-  await t('Melegem van gomb: −0,5 eltolás és naplózás', async () => {
+  await t('Melegem van gomb: −1 eltolás, tanult −0,5, naplózás', async () => {
     const C = api.hap.Characteristic;
     const btn = api.registered.find(a => a.displayName === 'Melegem van');
     await btn.services.find(s => s.isSwitch).getCharacteristic(C.On).set(true);
-    assert.strictEqual(platform.st(room).offset, -0.5);
+    assert.strictEqual(platform.st(room).offset, -1);
+    assert.strictEqual(platform.st(room).bias, 1.5);
   });
   await t('CSV napló készült, fejléc + sorok', () => {
     const dir = path.join(tmp, 'klima-naplo');

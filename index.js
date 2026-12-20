@@ -313,7 +313,15 @@ class KlimaVezerloPlatform {
     const before = st.offset || 0;
     st.offset = logic.clamp(before + dir * this.opts.buttonStep, -this.opts.offsetMax, this.opts.offsetMax);
     st.manualKey = null; // a gomb felülírja a korábbi kézi állítást
-    this.log.info(`[${room.name}] gomb: ${label} → eltolás ${before} → ${st.offset}`);
+    // a visszajelzésből a tanult eltolás is tanul (pl. enyhe időben a fagyos napokon felhúzott érték lejjebb jön)
+    // sorozatban nyomott gomb csak egyszer módosítja a tanult értéket (10 percenként legfeljebb egyszer)
+    const biasBefore = st.bias;
+    if (Date.now() - (st.lastBtnBiasAt || 0) >= 10 * 60000) {
+      st.bias = Math.round(logic.clamp(st.bias + dir * this.opts.buttonBiasStep, this.opts.biasMin, this.opts.biasMax) * 100) / 100;
+      st.lastBtnBiasAt = Date.now();
+      st.lastBiasAt = Date.now();
+    }
+    this.log.info(`[${room.name}] gomb: ${label} → eltolás ${before} → ${st.offset}, tanult ${biasBefore} → ${st.bias}`);
     this.row(room, 'gomb', { megjegyzes: label });
     this.saveState();
     this.tick(room, { reason: 'gomb', force: true });
