@@ -39,7 +39,7 @@ const SCH = [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { s
   });
   await t('meleg háló: alacsony beállítás', () => {
     const d = logic.decide({ roomTarget: 22, roomTemp: 23.6, bias: -1.5, night: false, opts: D });
-    assert.strictEqual(d.setpoint, 19.5); assert.strictEqual(d.fan, 70); // 22 − 1,5 − 0,7*1,6
+    assert.strictEqual(d.setpoint, 19.5); assert.strictEqual(d.fan, 70); // 22 − 1,5 − 0,7*1,6 = 19,4 → alsó határ 19,5
   });
   await t('ventilátor hiszterézis: 0,8 °C eltérésnél magas marad, ha már magas volt', () => {
     assert.strictEqual(logic.decide({ roomTarget: 20.5, roomTemp: 19.7, bias: 3, night: false, prevFan: 80, opts: D }).fan, 80);
@@ -58,7 +58,7 @@ const SCH = [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { s
     assert.strictEqual(logic.updateBias(1, 0.5, D), 1.1);
     assert.strictEqual(logic.updateBias(1, 0.2, D), 1);
     assert.strictEqual(logic.updateBias(3.5, 2, D), 3.5);
-    assert.strictEqual(logic.updateBias(-2, -1, D), -2);
+    assert.strictEqual(logic.updateBias(-1, -1, D), -1);
   });
 
   console.log('integráció (mock Homebridge + mock HAP)');

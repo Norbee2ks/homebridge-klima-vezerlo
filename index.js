@@ -99,6 +99,7 @@ class KlimaVezerloPlatform {
     const st = this.state.rooms[room.id];
     const init = typeof room.initialBias === 'number' ? room.initialBias : 0;
     if (st.biasInit !== init) { st.bias = init; st.biasInit = init; st.lastBiasAt = 0; }
+    if (typeof st.bias === 'number') st.bias = Math.min(this.opts.biasMax, Math.max(this.opts.biasMin, st.bias));
     return st;
   }
 
