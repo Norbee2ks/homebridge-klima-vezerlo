@@ -122,6 +122,9 @@
           "fanNightMax": {
             "type": "integer"
           },
+          "fanLow": {
+            "type": "integer"
+          },
           "frostLimit": {
             "type": "number"
           },
