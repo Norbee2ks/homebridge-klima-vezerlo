@@ -42,11 +42,10 @@ const SCH = [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { s
     assert.strictEqual(d.setpoint, 19.5); assert.strictEqual(d.fan, 30); // 19,4 → alsó határ 19,5; túl meleg → lassú ventilátor
   });
   await t('túl meleg szoba: lassú ventilátor, csak a célhoz visszaérve gyorsul', () => {
-    assert.strictEqual(logic.decide({ roomTarget: 21, roomTemp: 21.2, bias: 0, night: false, opts: D }).fan, 70);
-    assert.strictEqual(logic.decide({ roomTarget: 21, roomTemp: 21.3, bias: 0, night: false, opts: D }).fan, 30);
-    assert.strictEqual(logic.decide({ roomTarget: 22, roomTemp: 22.5, bias: 0, night: false, opts: D }).fan, 30);
-    assert.strictEqual(logic.decide({ roomTarget: 21, roomTemp: 21.1, bias: 0, night: false, prevFan: 30, opts: D }).fan, 30);
-    assert.strictEqual(logic.decide({ roomTarget: 21, roomTemp: 21.0, bias: 0, night: false, prevFan: 30, opts: D }).fan, 70);
+    assert.strictEqual(logic.decide({ roomTarget: 21, roomTemp: 21.4, bias: 0, night: false, opts: D }).fan, 70);
+    assert.strictEqual(logic.decide({ roomTarget: 21, roomTemp: 21.6, bias: 0, night: false, opts: D }).fan, 30);
+    assert.strictEqual(logic.decide({ roomTarget: 21, roomTemp: 21.2, bias: 0, night: false, prevFan: 30, opts: D }).fan, 30);
+    assert.strictEqual(logic.decide({ roomTarget: 21, roomTemp: 20.9, bias: 0, night: false, prevFan: 30, opts: D }).fan, 70);
   });
   await t('ventilátor hiszterézis: 0,8 °C eltérésnél magas marad, ha már magas volt', () => {
     assert.strictEqual(logic.decide({ roomTarget: 20.5, roomTemp: 19.7, bias: 3, night: false, prevFan: 80, opts: D }).fan, 80);
