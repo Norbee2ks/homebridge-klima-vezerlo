@@ -48,7 +48,7 @@ JSON Config → a `"platforms": [ ... ]` listába:
     { "id": "nappali", "name": "Nappali szoba", "acName": "Nappali", "buttons": true, "initialBias": 2,
       "schedule": [ { "start": "06:30", "target": 23 }, { "start": "17:00", "target": 24 }, { "start": "23:00", "target": 21, "night": true } ] },
     { "id": "halo", "name": "Háló szoba", "acName": "Hálószoba", "buttons": false, "initialBias": -1.5,
-      "schedule": [ { "start": "06:30", "target": 22 }, { "start": "17:00", "target": 22 }, { "start": "23:00", "target": 21, "night": true } ] }
+      "schedule": [ { "start": "06:30", "target": 21.5 }, { "start": "17:00", "target": 21.5 }, { "start": "23:00", "target": 21, "night": true } ] }
   ]
 }
 ```
