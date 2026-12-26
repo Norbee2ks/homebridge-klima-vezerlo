@@ -31,7 +31,8 @@ const DEFAULT_ROOMS = [
   },
   {
     id: 'halo', name: 'Háló szoba', acName: 'Hálószoba', buttons: false, initialBias: 0,
-    schedule: [{ start: '06:30', target: 22 }, { start: '17:00', target: 22 }, { start: '23:00', target: 21, night: true }],
+    // 2026-12-26: nappal és este 22 → 21,5 (a felhasználó túl melegnek érezte; energiatakarékosság)
+    schedule: [{ start: '06:30', target: 21.5 }, { start: '17:00', target: 21.5 }, { start: '23:00', target: 21, night: true }],
   },
 ];
 
