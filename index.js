@@ -291,7 +291,11 @@ class KlimaVezerloPlatform {
     const C = this.hapTypes.Characteristic;
     const ui = this.ui[room.id];
     const wasStale = !this.isFresh(st);
-    if (kind === 'hom') { st.temp = value; st.lastSeen = Date.now(); }
+    if (kind === 'hom') {
+      st.temp = value; st.lastSeen = Date.now();
+      // rövid előzmény a szűréshez (leolvasztás, pillanatnyi esés ne indítson felfűtést)
+      st.tempHist = (st.tempHist || []).concat([{ t: st.lastSeen, v: value }]).slice(-6);
+    }
     if (kind === 'para') st.hum = Math.round(logic.clamp(value, 0, 100));
     if (kind === 'akku') st.batt = Math.round(logic.clamp(value, 0, 100));
     if (ui) {
@@ -468,7 +472,10 @@ class KlimaVezerloPlatform {
     // 5) döntés
     // fagy-módban az éjszakát nappalként kezeljük (ventilátor-korlát és Sleep nélkül)
     const night = !!rt.period.night && !rt.frost;
-    const d = logic.decide({ roomTarget: rt.roomTarget, roomTemp: fresh ? st.temp : null, bias: st.bias, night, prevFan: a ? a.fan : null, opts: this.opts });
+    // Szűrt szobahő: esésre csak akkor reagálunk, ha legalább dropFilterMin percig tart (az ablak legnagyobb értéke),
+    // emelkedésre azonnal. 2026-12-26: a háló reggel 3× pár perces esésre (leolvasztás) felfűtött, majd túllőtt.
+    const effTemp = fresh ? logic.filteredTemp(st.tempHist, st.temp, now, this.opts.dropFilterMin) : null;
+    const d = logic.decide({ roomTarget: rt.roomTarget, roomTemp: effTemp, bias: st.bias, night, prevFan: a ? a.fan : null, opts: this.opts });
 
     // 6) tanult eltolás (csak éles módban, ha a klíma tényleg a mi beállításunkon fut)
     if (this.mode === 'eles' && fresh && a && a.active === 1 && !manual && now - st.lastBiasAt >= this.opts.biasIntervalMin * 60000) {
@@ -487,7 +494,12 @@ class KlimaVezerloPlatform {
         st.modeWarned = false;
         const needSp = typeof a.heat !== 'number' || Math.abs(d.setpoint - a.heat) >= (force ? 0.5 : this.opts.setpointDeadband);
         const needFan = typeof a.fan === 'number' && Math.abs(d.fan - a.fan) >= 10;
-        const allowed = force || now - st.lastCmdAt >= this.opts.minCommandIntervalMin * 60000;
+        // Visszavétel (alacsonyabb fok és/vagy lassabb ventilátor, semmi nem nő) 5 percenként is mehet,
+        // felfelé lépés csak a teljes parancsköz után.
+        const down = (!needSp || (typeof a.heat === 'number' && d.setpoint < a.heat)) && (!needFan || d.fan < a.fan);
+        const since = now - st.lastCmdAt;
+        const allowed = force || since >= this.opts.minCommandIntervalMin * 60000
+          || (down && since >= this.opts.minDownIntervalMin * 60000);
         if ((needSp || needFan) && allowed) {
           const vals = {};
           if (needSp) vals.heat = d.setpoint;
@@ -497,7 +509,8 @@ class KlimaVezerloPlatform {
             st.lastCmdAt = now;
             if (needSp) st.lastCmdSp = d.setpoint;
             this.log.info(`[${room.name}] klíma → ${needSp ? d.setpoint + ' °C ' : ''}${needFan ? 'vent ' + d.fan + '%' : ''} (szoba ${fresh ? st.temp : '?'} / cél ${rt.roomTarget})`);
-            this.row(room, 'parancs', { klima_javasolt_cel: d.setpoint, vent_javasolt: d.fan, megjegyzes: reason });
+            const note = reason + (down && !force ? ' visszavétel' : '') + (effTemp !== null && effTemp !== st.temp ? ` szűrt ${effTemp}` : '');
+            this.row(room, 'parancs', { klima_javasolt_cel: d.setpoint, vent_javasolt: d.fan, megjegyzes: note });
           } catch (e) { this.throttledError('write_' + room.id, `[${room.name}] klíma írási hiba: ${e.message}`); }
         }
       }

@@ -67,6 +67,12 @@ const SCH = [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { s
     assert.strictEqual(logic.updateBias(-1, -1, D), -1);
   });
 
+  await t('szűrt szobahő: rövid esés nem számít, emelkedés igen', () => {
+    const n = 1e9;
+    assert.strictEqual(logic.filteredTemp([{ t: n - 4 * 6e4, v: 22 }, { t: n, v: 21.2 }], 21.2, n, 10), 22);
+    assert.strictEqual(logic.filteredTemp([{ t: n - 30 * 6e4, v: 22 }, { t: n - 12 * 6e4, v: 21.3 }, { t: n, v: 21.2 }], 21.2, n, 10), 21.3);
+    assert.strictEqual(logic.filteredTemp([{ t: n - 4 * 6e4, v: 21 }, { t: n, v: 22 }], 22, n, 10), 22);
+  });
   console.log('integráció (mock Homebridge + mock HAP)');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kv-'));
   const PIN = '111-22-333';
@@ -178,6 +184,23 @@ const SCH = [{ start: '06:30', target: 23 }, { start: '17:00', target: 24 }, { s
     assert.ok(lines[0].includes('szobaho'));
     assert.ok(lines.some(l => l.includes(';gomb;')), lines.join('\n'));
     assert.ok(lines.some(l => l.includes(';kezi;')));
+  });
+  await t('rövid esésre nem fűt fel, túlmelegedésnél 30 percen belül is visszavesz', async () => {
+    const st = platform.st(room); const now = Date.now();
+    Object.assign(st, { manualKey: null, offset: 0, bias: 0, lastBiasAt: now, lastSeen: now });
+    const tgt = platform.roomTarget(room).roomTarget;
+    const night = !!platform.roomTarget(room).period.night;
+    const base = logic.decide({ roomTarget: tgt, roomTemp: tgt, bias: 0, night, opts: D });
+    chars['2.12'] = base.setpoint; chars['2.14'] = base.fan; st.lastAcHeat = base.setpoint;
+    st.lastCmdAt = now - 10 * 60000;
+    st.temp = tgt - 1.2; st.tempHist = [{ t: now - 4 * 60000, v: tgt }, { t: now, v: tgt - 1.2 }];
+    let n = writes.length;
+    await platform.tick(room, {});
+    assert.strictEqual(writes.length, n, 'rövid esésre nem szabad parancsot küldeni');
+    st.temp = tgt + 1.5; st.tempHist.push({ t: now, v: tgt + 1.5 });
+    await platform.tick(room, {});
+    assert.ok(writes.length > n, 'túlmelegedésnél vissza kell venni');
+    assert.ok(chars['2.12'] < base.setpoint || chars['2.14'] < base.fan);
   });
   await t('szenzor kiesés: csempe „Nem válaszol”', async () => {
     const C = api.hap.Characteristic;
